@@ -874,7 +874,7 @@ const metaCards=()=>S.meta.filter(m=>m.ahorrado<m.obj).sort((a,b)=>(a.fecha||'9'
 function theme(){const r=document.documentElement;S.cfg.theme==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',S.cfg.theme)}
 function runRec(){const now=new Date(),m=D(now).slice(0,7);S.rec.forEach(r=>{const k=m+':'+r.id;if(now.getDate()>=r.dia&&!S.rd.includes(k)){S.rd.push(k);S.tx.push(newTx({monto:r.monto,cat:r.cat,cuenta:r.cuenta,comercio:r.n,fecha:m+'-'+String(r.dia).padStart(2,'0'),origen:'recurrente',estado:'pendiente'}))}});save()}
 function fromUrl(){const p=new URLSearchParams(location.search);let open=p.get('vista')==='pendientes';
- if(p.get('monto')){const a=p.get('cuenta'),ac=a&&accs().find(x=>x.n.toLowerCase()===a.toLowerCase());const ok=addAuto({monto:num(p.get('monto')),comercio:p.get('comercio')||'',fecha:p.get('fecha')||D(),cuenta:ac?ac.id:undefined,origen:'enlace'});save();toast(ok?'Pendiente creado desde el enlace':'Ya existía un movimiento igual');open=true}
+ if(p.get('monto')){const a=p.get('cuenta'),ac=a&&accs().find(x=>x.n.toLowerCase()===a.toLowerCase());const ok=addAuto({monto:num(String(p.get('monto')).replace(/[^\d.,]/g,'')),comercio:p.get('comercio')||'',fecha:p.get('fecha')||D(),cuenta:ac?ac.id:undefined,origen:'enlace'});save();toast(ok?'Pendiente creado desde el enlace':'Ya existía un movimiento igual');open=true}
  if([...p.keys()].length)history.replaceState(null,'',location.pathname);return open}
 function reminders(){const msgs=[],p=pend().length,last=S.tx.filter(x=>x.estado==='confirmado').map(x=>x.fecha).sort().pop();
  msgs.push(...dueSoon());if(p>=3)msgs.push(`Tienes ${p} pendientes acumulados.`);if(last&&(Date.now()-new Date(last+'T12:00'))/864e5>=2)msgs.push('Pasaron 2 días o más sin movimientos.');
