@@ -794,7 +794,7 @@ function okU(){startPoll();UL=true;ULt=Date.now();RT=1;theme();runRec();const op
 function lockNow(){UL=false;render();PQ=PQ.then(()=>{DK=null;S=DEF()})}
 /* ===== SEGURIDAD: cifrado AES-256, Face ID (PRF), Google Drive, correo con IA ===== */
 const te=new TextEncoder(),td=new TextDecoder(),AG={name:'AES-GCM'},rnd=n=>crypto.getRandomValues(new Uint8Array(n)),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
-let DK=null,VAULT=null,LEG=null,PQ=Promise.resolve(),GST='',GTK={},GCID='887533991755-ath8mgcu9plpb7p2aaj093chq7ijhoos.apps.googleusercontent.com'; // ← GCID: pega aquí tu ID de cliente de Google (termina en .apps.googleusercontent.com)
+let DK=null,VAULT=null,LEG=null,PQ=Promise.resolve(),GST='',GTK={},GCID=''; // ← GCID: pega aquí tu ID de cliente de Google (termina en .apps.googleusercontent.com)
 async function kek(pw,salt){const km=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(salt),iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['wrapKey','unwrapKey'])}
 async function wrap(K){const iv=rnd(12);return{iv:b64(iv),w:b64(await crypto.subtle.wrapKey('raw',DK,K,{name:'AES-GCM',iv}))}}
 const unwrap=(K,s)=>crypto.subtle.unwrapKey('raw',ub(s.w),K,{name:'AES-GCM',iv:ub(s.iv)},AG,true,['encrypt','decrypt']);
@@ -931,12 +931,12 @@ function impCsv(txt){const ls=txt.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=
   const v=num(c[c.length-1].replace(/[^\d.,-]/g,''));if(!v)return;const t=v<0?'gasto':'ingreso';addAuto({tipo:t,monto:Math.abs(v),fecha:f,comercio:c[1],origen:'importado'})?n++:sk++});
  save();render();toast(`Importados ${n} nuevos como pendientes; ${sk} duplicados omitidos.`,5000);if(n)pendSheet()}
 /* ===== GEMINI / FOTO ===== */
-async function gem(parts,json){const k=localStorage.getItem(KK),vx=k.startsWith('AQ.'); // las claves AQ. son de Vertex AI (modo express)
- const url=vx?`https://aiplatform.googleapis.com/v1/publishers/google/models/${S.cfg.model}:generateContent?key=${encodeURIComponent(k)}`:`https://generativelanguage.googleapis.com/v1beta/models/${S.cfg.model}:generateContent`;
- let r;try{r=await fetch(url,{method:'POST',headers:vx?{'Content-Type':'application/json'}:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json'}:{}})})}
- catch(e){throw new Error(navigator.onLine?'no se pudo conectar con Google. Revisa que la clave sea válida (en aistudio.google.com/apikey se crean claves que empiezan con AIza) y que ningún bloqueador de anuncios o VPN lo impida':'no hay conexión')}
- if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Gemini respondió '+r.status+(m?': '+m:''))}
- const j=await r.json();return j.candidates[0].content.parts[0].text}
+async function gem(parts,json){const k=localStorage.getItem(KK),vx=k.startsWith('AQ.'),body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json'}:{}}),
+ eps=[...(vx?[[`https://aiplatform.googleapis.com/v1/publishers/google/models/${S.cfg.model}:generateContent?key=${encodeURIComponent(k)}`,{}]]:[]),[`https://generativelanguage.googleapis.com/v1beta/models/${S.cfg.model}:generateContent`,{'x-goog-api-key':k}]];
+ let last=null;for(const [u,h] of eps){let r;try{r=await fetch(u,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body})}catch(e){last=new Error(navigator.onLine?'no se pudo conectar con Google. Revisa la clave y que ningún bloqueador o VPN lo impida':'no hay conexión');continue}
+  if(r.ok){const j=await r.json();return j.candidates[0].content.parts[0].text}
+  let m='';try{m=(await r.json()).error.message}catch(e){}last=new Error('Gemini respondió '+r.status+(m?': '+m:''));if(![400,401,403,404].includes(r.status))break}
+ if(last&&/has not been used|disabled|SERVICE_DISABLED|API key not valid|PERMISSION/i.test(last.message))throw new Error('esta clave no tiene la API de Gemini activada. Crea una clave nueva en aistudio.google.com/apikey (empieza con AIza) y pégala en Ajustes → Gemini');throw last}
 async function photo(file){sheet('<h3>📷 Leyendo ticket…</h3><p class=mut>Un momento.</p>');let d=null;
  if(navigator.onLine&&localStorage.getItem(KK)){try{const b64=await new Promise(ok=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8).split(',')[1])};im.src=URL.createObjectURL(file)});
   const o=JSON.parse(await gem([{text:'Extrae de este ticket o factura en JSON: {"total":número,"fecha":"YYYY-MM-DD","comercio":texto,"categoria":una de '+S.cg.map(c=>c.n).join('|')+',"items":[texto]}. Si no estás seguro de un dato usa null.'},{inline_data:{mime_type:'image/jpeg',data:b64}}],true));
