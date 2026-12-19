@@ -815,12 +815,12 @@ const lockUI=m=>{const w=thr(),solo=m&&VAULT&&!VAULT.slots.some(s=>s.t==='pw');r
 const rcSheet=rc=>sheet(`<h3>Tu código de recuperación</h3><p>Guárdalo en un lugar seguro (no en este celular). Sirve para recuperar tus datos si olvidas la contraseña o pierdes el dispositivo. <b>No se vuelve a mostrar.</b></p><div class=card style="font:700 1.1rem ui-monospace,monospace;text-align:center">${rc}</div><button class=pri data-a=close>Ya lo guardé</button>`);
 function settle(x){if(x.tr&&x.dest&&!x.mir){S.tx.push(newTx({tipo:'ingreso',monto:x.monto,cat:'Otros ingresos',cuenta:x.dest,comercio:'Traspaso desde '+accN(x.cuenta),fecha:x.fecha,tr:true,origen:'importado'}));x.mir=1}}
 /* --- Conexión permanente: tu propio script de Google (sin ventanas, sin vencimientos) --- */
-const VER='2026.12.09-a';let SETUPG=0,RDA='',PENDA='',GP=null,LMT='',LPT=0,GOK=false;
+const VER='2026.12.18-a';let SETUPG=0,RDA='',PENDA='',GP=null,LMT='',LPT=0,GOK=false;
 const linked=()=>!!(localStorage.getItem('mf_surl')&&localStorage.getItem('mf_stok'));
 async function bcall(op,p){const u=localStorage.getItem('mf_surl'),k=localStorage.getItem('mf_stok');if(!u||!k)throw new Error('falta conectar tu script (URL y token)');let r;try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:k,op},p||{}))})}catch(e){throw new Error(navigator.onLine?'no se pudo contactar tu script; revisa la URL':'sin conexión')}
- if(!r.ok)throw new Error('el script respondió '+r.status);let j;try{j=await r.json()}catch(e){throw new Error('el script no devolvió datos; revisa que esté publicado con acceso "Cualquier persona"')}if(j.error)throw new Error(j.error);return j}
+ if(!r.ok)throw new Error('el script respondió '+r.status);let j;try{j=await r.json()}catch(e){throw new Error('el script no devolvió datos; revisa que esté publicado con acceso "Cualquier persona"')}if(j.error)throw new Error(/Unexpected end of JSON/.test(j.error)?'el archivo guardado en tu Drive quedó vacío. Actualiza el script (mis-finanzas-backend.gs) y toca "Sincronizar ahora"':j.error);return j}
 async function dfind(){const j=await bcall('head');return j.mod?{id:'f',modifiedTime:String(j.mod)}:undefined}
-async function dpull(){const j=await bcall('get');if(!j.v)return null;LMT=String(j.mod);return{id:'f',v:j.v}}
+async function dpull(){const j=await bcall('get');if(!j.v||!j.v.ct)return null;LMT=String(j.mod);return{id:'f',v:j.v}}
 async function dpush(){const ts=VAULT.ts,j=await bcall('put',{v:VAULT});LMT=String(j.mod);localStorage.setItem('mf_lpt',ts)}
 function autoSync(){if(!linked())return;cloudSync().then(()=>mailSync(0))}
 const cloudDirty=()=>{if(!linked())return;clearTimeout(cloudDirty.h);cloudDirty.h=setTimeout(()=>cloudSync().catch(()=>{}),1200)};
